@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Опрос — Тренировка 12.05.2026</title>
+    <style>
+        :root {
+            --modal-bg: #F2F2F2;
+            --text-color: #333333;
+            --overlay-color: rgba(0, 0, 0, 0.6);
+            --btn-yes-bg: #4CAF50;
+            --btn-yes-hover: #43A047;
+            --btn-no-bg: #E53935;
+            --btn-no-hover: #C62828;
+            --border-radius: 12px;
+            --transition-speed: 0.2s;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #e8e8e8;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .trigger-btn {
+            padding: 14px 36px;
+            font-size: 17px;
+            background: #333;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.2s;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+            outline: none;
+        }
+        .trigger-btn:hover { background: #555; }
+        .trigger-btn:focus-visible { outline: 3px solid #2196F3; outline-offset: 3px; }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--overlay-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+        .overlay.active { opacity: 1; pointer-events: auto; }
+
+        .modal {
+            background-color: var(--modal-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 24px 72px rgba(0,0,0,0.35);
+            padding: 40px 44px;
+            min-width: 700px;
+            width: fit-content;
+            max-width: 95vw;
+            position: relative;
+            transform: scale(0.95);
+            opacity: 0;
+            transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.4s ease;
+        }
+        .overlay.active .modal { transform: scale(1); opacity: 1; }
+        .modal-content { transition: opacity 0.3s ease; }
+
+        /* Футбольная анимация */
+        .football-animation {
+            width: 100%;
+            height: 130px;
+            background: linear-gradient(to bottom, #4caf50 0%, #388e3c 100%);
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            margin-bottom: 24px;
+            border: 2px solid #2e7d32;
+        }
+        .football-animation::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(255,255,255,0.5);
+            transform: translateY(-50%);
+        }
+
+        .goal {
+            position: absolute;
+            right: 10px;
+            top: 15px;
+            bottom: 15px;
+            width: 50px;
+            border: 4px solid white;
+            border-left: none;
+            border-radius: 0 6px 6px 0;
+            background: rgba(0,0,0,0.1);
+            z-index: 1;
+        }
+        .goal::after {
+            content: '';
+            position: absolute;
+            top: -6px; bottom: -6px; left: 0; right: 0;
+            border: 2px dashed rgba(255,255,255,0.6);
+            border-left: none;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .goalkeeper {
+            position: absolute;
+            right: 20px;
+            top: 40px;
+            width: 18px;
+            height: 40px;
+            background: #ff5722;
+            border-radius: 4px;
+            z-index: 3;
+            animation: goalkeeperJump 3s infinite;
+        }
+        .goalkeeper::before {
+            content: '';
+            position: absolute;
+            top: -14px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            background: #ffcc80;
+            border-radius: 50%;
+        }
+        .goalkeeper::after {
+            content: '';
+            position: absolute;
+            bottom: -16px;
+            left: 4px;
+            width: 6px;
+            height: 18px;
+            background: #333;
+            border-radius: 3px;
+            transform-origin: top center;
+            animation: goalkeeperLeg 3s infinite;
+        }
+
+        .player {
+            position: absolute;
+            bottom: 20px;
+            left: -40px;
+            width: 22px;
+            height: 42px;
+            background: #1565c0;
+            border-radius: 6px;
+            z-index: 2;
+            animation: run 3s infinite;
+        }
+        .player::before {
+            content: '';
+            position: absolute;
+            top: -14px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            background: #ffcc80;
+            border-radius: 50%;
+        }
+        .player::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 5px;
+            width: 8px;
+            height: 20px;
+            background: #333;
+            border-radius: 3px;
+            transform-origin: top center;
+            animation: kickLeg 3s infinite;
+        }
+
+        .ball {
+            position: absolute;
+            bottom: 28px;
+            left: 65%;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 0 0 3px black, inset 0 0 0 2px #ccc;
+            z-index: 4;
+            animation: ballFlight 3s infinite;
+        }
+
+        @keyframes run {
+            0% { left: -40px; transform: scaleX(1); }
+            50% { left: calc(65% - 40px); transform: scaleX(1); }
+            60% { left: calc(65% - 30px); transform: scaleX(1); }
+            100% { left: calc(65% - 30px); transform: scaleX(1); }
+        }
+        @keyframes kickLeg {
+            0%, 50% { transform: rotate(0deg); }
+            55% { transform: rotate(-55deg); }
+            62% { transform: rotate(30deg); }
+            68% { transform: rotate(-15deg); }
+            100% { transform: rotate(0deg); }
+        }
+        @keyframes ballFlight {
+            0%, 63% { transform: translate(0, 0); opacity: 1; }
+            72% { transform: translate(60px, -15px); opacity: 1; }
+            85% { transform: translate(120px, -35px); opacity: 0.9; }
+            100% { transform: translate(180px, -60px); opacity: 0; }
+        }
+        @keyframes goalkeeperJump {
+            0%, 63% { transform: translate(0, 0); }
+            67% { transform: translate(-8px, -6px); }
+            72% { transform: translate(-12px, -2px); }
+            78% { transform: translate(-6px, 2px); }
+            85%, 100% { transform: translate(0, 0); }
+        }
+        @keyframes goalkeeperLeg {
+            0%, 63% { transform: rotate(0deg); }
+            67% { transform: rotate(-20deg); }
+            72% { transform: rotate(10deg); }
+            78% { transform: rotate(0deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .question-text {
+            font-family: inherit;
+            font-size: 16px;
+            color: var(--text-color);
+            text-align: center;
+            margin: 0 0 34px 0;
+            white-space: nowrap;
+            line-height: 1.4;
+        }
+        .button-container {
+            position: relative;
+            width: 100%;
+            height: 180px;
+        }
+        .btn-yes, .btn-no {
+            position: absolute;
+            padding: 13px 34px;
+            font-size: 16px;
+            font-family: inherit;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: left var(--transition-speed) ease, top var(--transition-speed) ease,
+                opacity var(--transition-speed) ease, background 0.15s ease, box-shadow 0.15s ease;
+        }
+        .btn-yes {
+            background: var(--btn-yes-bg);
+            color: #fff;
+            z-index: 1;
+            box-shadow: 0 3px 10px rgba(76,175,80,0.3);
+        }
+        .btn-yes:hover { background: var(--btn-yes-hover); box-shadow: 0 5px 16px rgba(76,175,80,0.4); }
+        .btn-yes:active { transform: scale(0.96); transition: transform 0.1s ease; }
+
+        .btn-no {
+            background: var(--btn-no-bg);
+            color: #fff;
+            z-index: 2;
+            box-shadow: 0 3px 10px rgba(229,57,53,0.3);
+            pointer-events: none;   /* полностью отключает возможность клика */
+            cursor: default;
+        }
+        /* hover для "НЕТ" больше не нужен, но можно оставить для видимости */
+        .btn-no:hover { background: var(--btn-no-bg); box-shadow: 0 3px 10px rgba(229,57,53,0.3); }
+
+        .btn-yes:focus-visible, .close-btn:focus-visible {
+            outline: 3px solid #2196F3;
+            outline-offset: 3px;
+            border-radius: 8px;
+        }
+
+        .close-btn {
+            display: block;
+            margin: 28px auto 0;
+            padding: 12px 34px;
+            font-size: 16px;
+            font-family: inherit;
+            font-weight: 600;
+            background: #4CAF50;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 3px 10px rgba(76,175,80,0.3);
+        }
+        .close-btn:hover { background: #43A047; box-shadow: 0 5px 16px rgba(76,175,80,0.4); }
+
+        .message-text {
+            font-size: 17px;
+            text-align: center;
+            margin: 8px 0 14px;
+            font-family: inherit;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 700px) {
+            .modal { min-width: auto; width: 95%; padding: 28px 20px; }
+            .question-text { white-space: normal; font-size: 15px; margin-bottom: 24px; }
+            .button-container { height: 200px; }
+            .btn-yes, .btn-no { padding: 12px 24px; font-size: 15px; }
+            .close-btn { padding: 11px 26px; font-size: 15px; }
+            .football-animation { height: 100px; }
+        }
+        @media (max-width: 380px) {
+            .modal { padding: 20px 14px; }
+            .button-container { height: 180px; }
+            .btn-yes, .btn-no { padding: 10px 18px; font-size: 14px; }
+            .question-text { font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="trigger-btn" id="triggerBtn" aria-label="Открыть опрос">📋 Открыть опрос</button>
+
+    <div class="overlay" id="overlay" aria-hidden="true">
+        <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="question-text">
+            <div class="modal-content" id="modalContent">
+                <!-- динамическое содержимое -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const els = {
+                overlay: document.getElementById('overlay'),
+                modal: document.getElementById('modal'),
+                modalContent: document.getElementById('modalContent'),
+                triggerBtn: document.getElementById('triggerBtn'),
+            };
+            let thankYouMode = false;
+            let lastMoveTime = 0;
+            const MOVE_THROTTLE_MS = 180;
+            const PROXIMITY_THRESHOLD = 50;
+            const FORBIDDEN_MARGIN = 20;
+
+            function positionButtons(btnYes, btnNo, buttonContainer) {
+                if (!buttonContainer || !btnYes || !btnNo) return;
+                const containerRect = buttonContainer.getBoundingClientRect();
+                const yesRect = btnYes.getBoundingClientRect();
+                const noRect = btnNo.getBoundingClientRect();
+                const cw = containerRect.width, ch = containerRect.height;
+                const yw = yesRect.width, yh = yesRect.height;
+                const nw = noRect.width, nh = noRect.height;
+
+                btnYes.style.left = '0px';
+                btnYes.style.top = Math.max(0, (ch - yh) / 2) + 'px';
+                btnYes.style.transform = 'none';
+
+                btnNo.style.left = Math.max(0, cw - nw) + 'px';
+                btnNo.style.top = Math.max(0, (ch - nh) / 2) + 'px';
+                btnNo.style.transform = 'none';
+                btnNo.style.opacity = '1';
+            }
+
+            function moveNoButton(btnNo, btnYes, buttonContainer) {
+                if (!btnNo || !btnYes || !buttonContainer) return;
+                const containerRect = buttonContainer.getBoundingClientRect();
+                const yesRect = btnYes.getBoundingClientRect();
+                const noRect = btnNo.getBoundingClientRect();
+                const cw = containerRect.width, ch = containerRect.height;
+                const nw = noRect.width, nh = noRect.height;
+
+                const yLeft = yesRect.left - containerRect.left;
+                const yTop = yesRect.top - containerRect.top;
+                const forbidden = {
+                    left: yLeft - FORBIDDEN_MARGIN,
+                    right: yLeft + yesRect.width + FORBIDDEN_MARGIN,
+                    top: yTop - FORBIDDEN_MARGIN,
+                    bottom: yTop + yesRect.height + FORBIDDEN_MARGIN,
+                };
+                const maxLeft = Math.max(0, cw - nw);
+                const maxTop = Math.max(0, ch - nh);
+                let left, top, attempts = 0;
+                do {
+                    left = Math.round(Math.random() * maxLeft);
+                    top = Math.round(Math.random() * maxTop);
+                    const noR = left + nw, noB = top + nh;
+                    if (!(noR < forbidden.left || left > forbidden.right || noB < forbidden.top || top > forbidden.bottom)) {
+                        attempts++;
+                    } else break;
+                } while (attempts < 150);
+                btnNo.style.left = left + 'px';
+                btnNo.style.top = top + 'px';
+            }
+
+            function createMouseMoveHandler(btnNo, btnYes, btnContainer) {
+                return function(e) {
+                    if (thankYouMode || !btnNo) return;
+                    const now = Date.now();
+                    if (now - lastMoveTime < MOVE_THROTTLE_MS) return;
+                    const nr = btnNo.getBoundingClientRect();
+                    const cx = nr.left + nr.width/2, cy = nr.top + nr.height/2;
+                    if (Math.hypot(e.clientX - cx, e.clientY - cy) < PROXIMITY_THRESHOLD) {
+                        lastMoveTime = now;
+                        moveNoButton(btnNo, btnYes, btnContainer);
+                    }
+                };
+            }
+
+            // Показать ответное сообщение
+            function showMessage(message) {
+                thankYouMode = true;
+                els.modalContent.style.opacity = '0';
+                setTimeout(() => {
+                    els.modalContent.innerHTML = `
+                        <div class="football-animation">
+                            <div class="goal"></div>
+                            <div class="goalkeeper"></div>
+                            <div class="player"></div>
+                            <div class="ball"></div>
+                        </div>
+                        <div class="message-text">${message}</div>
+                        <button class="close-btn" id="closeBtn">Закрыть</button>
+                    `;
+                    els.modalContent.style.opacity = '1';
+                    document.getElementById('closeBtn').addEventListener('click', closeModal);
+                    document.getElementById('closeBtn').focus();
+                }, 300);
+            }
+
+            function closeModal() {
+                els.overlay.classList.remove('active');
+                els.overlay.setAttribute('aria-hidden', 'true');
+                els.triggerBtn.focus();
+            }
+
+            // Открыть форму голосования (без возможности нажать "НЕТ")
+            function openModal() {
+                thankYouMode = false;
+                lastMoveTime = 0;
+                els.modalContent.innerHTML = `
+                    <div class="football-animation">
+                        <div class="goal"></div>
+                        <div class="goalkeeper"></div>
+                        <div class="player"></div>
+                        <div class="ball"></div>
+                    </div>
+                    <p class="question-text">Вы придете на тренировку 12.05.2026?</p>
+                    <div class="button-container" id="buttonContainer">
+                        <button class="btn-yes" id="btnYes" aria-label="Да, приду">ДА</button>
+                        <button class="btn-no" id="btnNo" aria-label="Нет, не приду" tabindex="-1">НЕТ</button>
+                    </div>
+                `;
+                els.modalContent.style.opacity = '1';
+
+                const btnYes = document.getElementById('btnYes');
+                const btnNo = document.getElementById('btnNo');
+                const btnContainer = document.getElementById('buttonContainer');
+                if (!btnYes || !btnNo || !btnContainer) return;
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        positionButtons(btnYes, btnNo, btnContainer);
+                        btnYes.addEventListener('click', () => showMessage('Спасибо, мы будем рады вас видеть!'));
+
+                        // Кнопка "НЕТ" только убегает, событий клика/тапа нет
+                        const mouseHandler = createMouseMoveHandler(btnNo, btnYes, btnContainer);
+                        els.modal.addEventListener('mousemove', mouseHandler);
+
+                        // Обработчик касания для мобильных — не добавляем, так как кнопка неактивна
+                        // (при необходимости можно оставить убегание и на тач, но клика не будет)
+
+                        btnYes.focus();
+                    });
+                });
+
+                els.overlay.classList.add('active');
+                els.overlay.setAttribute('aria-hidden', 'false');
+            }
+
+            function init() {
+                els.triggerBtn.addEventListener('click', openModal);
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape' && els.overlay.classList.contains('active') && thankYouMode) {
+                        closeModal();
+                    }
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
